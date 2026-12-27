@@ -1,0 +1,14 @@
+node_modules
+dist
+out
+shots
+release
+data
+.env
+.DS_Store
+*.log
+
+# The built-in sounds are not part of this repository (see public/audio/README.md).
+# Freely licensed sounds that a game brings along live in public/audio/free/ and are tracked.
+public/audio/*.mp3
+.impeccable

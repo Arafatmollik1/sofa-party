@@ -1,0 +1,75 @@
+name: Release
+
+# Builds the Mac and Windows apps. Push a tag like v1.0.0 and a draft release appears with both files attached.
+# Run it by hand ("Run workflow") to get the files without a release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            app: release/mac-universal/Sofa Party.app/Contents/MacOS/Sofa Party
+            files: release/*.dmg
+          - os: windows-latest
+            app: release/win-unpacked/Sofa Party.exe
+            files: release/*.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      # The built-in sounds may not be handed out as separate files, so they live in a private repository
+      # and are only added here, on the way into the apps.
+      - name: Fetch the sounds
+        uses: actions/checkout@v5
+        with:
+          repository: Arafatmollik1/sofa-party-audio
+          ssh-key: ${{ secrets.AUDIO_DEPLOY_KEY }}
+          path: .audio
+      - name: Put the sounds in place
+        shell: bash
+        run: |
+          cp .audio/*.mp3 public/audio/
+          rm -rf .audio
+          ls public/audio/*.mp3 | wc -l
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build the app
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Start the built app and let it test itself
+        shell: bash
+        env:
+          SOFA_SMOKE: '1'
+          SOFA_SMOKE_OUT: ${{ runner.temp }}/smoke.json
+          SOFA_DATA: ${{ runner.temp }}/smoke-data
+        run: |
+          "${{ matrix.app }}" &
+          for i in $(seq 1 120); do [ -f "$SOFA_SMOKE_OUT" ] && break; sleep 1; done
+          cat "$SOFA_SMOKE_OUT"
+          node -e "const r = JSON.parse(require('fs').readFileSync(process.env.SOFA_SMOKE_OUT, 'utf8')); if (!r.ok || !r.sounds) { console.error('self-test failed'); process.exit(1); }"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sofa-party-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+      - name: Attach to a draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "Sofa Party ${GITHUB_REF_NAME#v}" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" ${{ matrix.files }} --clobber

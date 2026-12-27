@@ -1,0 +1,36 @@
+# How the downloadable apps are put together. `npm run dist` builds the one for the system it runs on.
+appId: io.github.arafatmollik1.sofaparty
+productName: Sofa Party
+copyright: Copyright (c) 2026 Sofa Party contributors
+directories:
+  output: release
+  buildResources: electron/icons
+# Everything the app needs is already bundled into these two folders, so no node_modules are packed.
+files:
+  - dist/**
+  - out/**
+  - package.json
+mac:
+  category: public.app-category.party-games
+  icon: electron/icons/icon.png
+  target:
+    - target: dmg
+      arch: [universal]
+  artifactName: Sofa-Party-${version}-mac.${ext}
+  # No paid Apple certificate: "-" signs the app for nobody in particular, which Apple chips need before they run anything.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+dmg:
+  title: Sofa Party
+win:
+  icon: electron/icons/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Sofa-Party-${version}-windows-setup.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  shortcutName: Sofa Party
+publish: null

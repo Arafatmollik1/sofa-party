@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath></defs>
+  <g clip-path="url(#sq)">
+    <rect x="100" y="100" width="824" height="824" fill="#FFC83D"/>
+    <rect x="100" y="690" width="824" height="40" fill="#FFF4D2"/>
+    <rect x="100" y="728" width="824" height="200" fill="#E9973E"/>
+    <ellipse cx="512" cy="960" rx="560" ry="190" fill="#17A398"/>
+    <!-- feet -->
+    <rect x="262" y="760" width="34" height="44" rx="8" fill="#FFF4D2"/><rect x="728" y="760" width="34" height="44" rx="8" fill="#FFF4D2"/>
+    <!-- back -->
+    <rect x="232" y="404" width="560" height="300" rx="70" fill="#4A2C6B"/>
+    <!-- seat base -->
+    <rect x="222" y="640" width="580" height="130" rx="40" fill="#3A2057"/>
+    <!-- cushions -->
+    <rect x="262" y="590" width="160" height="92" rx="30" fill="#5E3B85"/><rect x="432" y="590" width="160" height="92" rx="30" fill="#5E3B85"/><rect x="602" y="590" width="160" height="92" rx="30" fill="#5E3B85"/>
+    <!-- arms -->
+    <rect x="168" y="520" width="120" height="250" rx="56" fill="#4A2C6B"/><rect x="736" y="520" width="120" height="250" rx="56" fill="#4A2C6B"/>
+    <!-- three players peeking over the back, in seat colours -->
+    <g>
+      <circle cx="372" cy="388" r="74" fill="#FF5A5F"/><circle cx="512" cy="360" r="82" fill="#3D9BE9"/><circle cx="652" cy="388" r="74" fill="#6BCB3F"/>
+      <g fill="#2B1740"><circle cx="350" cy="376" r="10"/><circle cx="394" cy="376" r="10"/><circle cx="488" cy="346" r="11"/><circle cx="536" cy="346" r="11"/><circle cx="630" cy="376" r="10"/><circle cx="674" cy="376" r="10"/></g>
+    </g>
+    <rect x="232" y="404" width="560" height="120" rx="60" fill="#4A2C6B"/>
+  </g>
+</svg>

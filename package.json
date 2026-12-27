@@ -1,0 +1,51 @@
+{
+  "name": "sofa-party",
+  "productName": "Sofa Party",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Party games on the TV with phones as controllers. Runs on your own computer, no accounts, no internet needed.",
+  "license": "MIT",
+  "author": "Arafat Mollik",
+  "homepage": "https://github.com/Arafatmollik1/sofa-party",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Arafatmollik1/sofa-party.git"
+  },
+  "type": "module",
+  "main": "out/main.mjs",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "npm run build && electron .",
+    "dev": "vite",
+    "serve": "node --experimental-sqlite --no-warnings --import tsx server/index.ts",
+    "build": "vite build && node tools/build-app.mjs",
+    "dist": "npm run build && electron-builder --publish never",
+    "check": "tsc --noEmit && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node tools/test.mjs",
+    "new-game": "node tools/new-game.mjs",
+    "sim": "node tools/sim.mjs",
+    "shot": "node tools/shot.mjs",
+    "cover": "node tools/cover.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/rubik": "^5.3.1",
+    "@fontsource/bagel-fat-one": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "three": "^0.188.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "uqr": "^0.1.3",
+    "vite": "^8.4.5",
+    "ws": "^8.23.4"
+  }
+}

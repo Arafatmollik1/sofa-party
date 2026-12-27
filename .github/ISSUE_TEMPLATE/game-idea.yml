@@ -1,0 +1,65 @@
+name: Game idea
+description: A new game you would like to see, or plan to build
+labels: [game idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A game for Sofa Party is played by 2 to 8 people on one TV, with phones as controllers, in rounds of about a minute.
+        GAMES.md in the repository explains how games are built.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      placeholder: Pillow Fight
+    validations:
+      required: true
+  - type: textarea
+    id: round
+    attributes:
+      label: What happens in a round
+      description: What the players do, and how somebody wins. A few lines are enough.
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: The three lines of rules
+      description: Every game explains itself in three short lines before the first round. What would yours say?
+      placeholder: |
+        1. Drag on the left to run.
+        2. Tap Swing to hit with your pillow.
+        3. Last one on the bed wins.
+    validations:
+      required: true
+  - type: dropdown
+    id: pad
+    attributes:
+      label: Controller
+      description: What the players do on their phone.
+      options:
+        - Drag to move, plus one button (steer)
+        - Drag to aim, let go to fire (aim)
+        - Hold the left or the right side (halves)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: ending
+    attributes:
+      label: How a round ends
+      description: Every round needs a time limit. What decides the places when time runs out?
+  - type: textarea
+    id: look
+    attributes:
+      label: Look
+      description: Where does it take place, and what are its colours? Everything is built from simple 3D shapes in code.
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who builds it
+      options:
+        - I would like to build it
+        - I am only suggesting it
+    validations:
+      required: true
