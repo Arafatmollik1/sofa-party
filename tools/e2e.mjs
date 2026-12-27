@@ -1,5 +1,5 @@
 // Full flow on a running server: node tools/e2e.mjs <port> <outDir> [phones]
-import { launch, watch } from './browser.mjs';
+import { launch, slow, tvView, watch } from './browser.mjs';
 import { networkInterfaces } from 'node:os';
 const [port, out, count = '4'] = process.argv.slice(2),
   ip = Object.values(networkInterfaces())
@@ -11,8 +11,8 @@ const b = await launch(),
     console.log(`${v ? 'ok  ' : 'FAIL'} ${n}`);
     if (!v) process.exitCode = 1;
   },
-  tv = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-tv.setDefaultTimeout(8000);
+  tv = await b.newPage(tvView(1920, 1080));
+tv.setDefaultTimeout(slow(8000));
 errs.push(watch(tv, 'tv'));
 await tv.goto(`http://localhost:${port}/tv`);
 await tv.waitForSelector('.qr svg');
@@ -29,7 +29,7 @@ const phone = async (i, k = code) => {
       deviceScaleFactor: 2,
     }),
     p = await c.newPage();
-  p.setDefaultTimeout(8000);
+  p.setDefaultTimeout(slow(8000));
   errs.push(watch(p, `phone${i}`));
   await p.goto(`http://${ip}:${port}/play${k ? `?k=${k}` : ''}`);
   return p;
@@ -109,12 +109,12 @@ for (const [id, pad] of [
     await a.waitForSelector('.pad');
     if (z) {
       await z.reload();
-      await z.waitForSelector('.pad', { timeout: 4000 });
+      await z.waitForSelector('.pad', { timeout: slow(4000) });
       ok('reload returns to the same seat', (await z.evaluate(() => window.sofaPhone.me.seat)) === 1);
     }
   }
   if (process.env.FULL) {
-    await tv.waitForFunction(() => window.sofa.shell.screen === 'scores', null, { timeout: 120000 });
+    await tv.waitForFunction(() => window.sofa.shell.screen === 'scores', null, { timeout: slow(120000) });
     await tv.waitForTimeout(700);
     if (pad === 'aim') {
       await tv.screenshot({ path: `${out}/tv-scores.png` });
@@ -142,7 +142,7 @@ for (const [id, pad] of [
 }
 await a.context().close();
 if (z) {
-  await z.waitForSelector('#go', { timeout: 6000 });
+  await z.waitForSelector('#go', { timeout: slow(6000) });
   ok('host role moves on when the host leaves', true);
 }
 const e = errs.flat().map(x => x.slice(0, 220));

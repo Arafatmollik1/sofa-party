@@ -34,6 +34,14 @@ function playwrightBrowser() {
 const gl =
   OS === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
+/**
+ * Without a graphics chip every frame is drawn by the processor, many times slower. There the tests use a small
+ * TV picture and wait longer. Set SOFA_SLOW=1 to try this on any machine.
+ */
+export const SLOW = process.env.SOFA_SLOW === '1' || (!!process.env.CI && OS !== 'darwin');
+export const slow = ms => (SLOW ? ms * 5 : ms);
+export const tvView = (width, height) => ({ viewport: SLOW ? { width: 480, height: 270 } : { width, height } });
+
 export function launch() {
   const executablePath = process.env.CHROME_PATH || playwrightBrowser();
   return chromium.launch({

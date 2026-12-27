@@ -5,7 +5,7 @@ import http from 'node:http';
 import net from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
 import { WebSocket } from 'ws';
-import { launch, watch } from './browser.mjs';
+import { launch, slow, tvView, watch } from './browser.mjs';
 const [port, out, dist, data] = process.argv.slice(2),
   ip = Object.values(networkInterfaces())
     .flat()
@@ -16,7 +16,7 @@ const ok = (n, v) => {
     if (!v) process.exitCode = 1;
   },
   until = async (f, ms = 4000) => {
-    for (const t = Date.now(); Date.now() - t < ms; await nap(40)) if (await f()) return true;
+    for (const t = Date.now(); Date.now() - t < slow(ms); await nap(40)) if (await f()) return true;
     return false;
   };
 let srv;
@@ -140,16 +140,16 @@ await down();
 /* ---- TV and phone pages ---- */
 await up('b');
 const br = await launch(),
-  t = await br.newPage({ viewport: { width: 960, height: 540 } }),
+  t = await br.newPage(tvView(960, 540)),
   errs = [watch(t, 'tv')];
-t.setDefaultTimeout(8000);
+t.setDefaultTimeout(slow(8000));
 await t.goto(`http://localhost:${port}/tv`);
 await t.waitForSelector('.qr svg');
 const k = (await t.textContent('.addr span:last-child')).replace('Code ', '').trim(),
   sofa = f => t.evaluate(f);
 const ctx = await br.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }),
   p = await ctx.newPage();
-p.setDefaultTimeout(8000);
+p.setDefaultTimeout(slow(8000));
 errs.push(watch(p, 'phone'));
 await p.addInitScript(() => {
   const W = window.WebSocket;

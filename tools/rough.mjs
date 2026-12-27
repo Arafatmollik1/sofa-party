@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import http from 'node:http';
 import { WebSocket } from 'ws';
-import { launch, watch } from './browser.mjs';
+import { launch, slow, tvView, watch } from './browser.mjs';
 const [port, out, dist, data] = process.argv.slice(2),
   ip = Object.values(networkInterfaces())
     .flat()
@@ -66,7 +66,7 @@ await nap(300);
 junk.close();
 ok('survives junk and flooding', (await get('/play')) === 200);
 const b = await launch(),
-  tv = await b.newPage({ viewport: { width: 1280, height: 720 } }),
+  tv = await b.newPage(tvView(1280, 720)),
   e = [watch(tv, 'tv')];
 await tv.goto(`http://localhost:${port}/tv`);
 await tv.waitForSelector('.qr svg');
@@ -75,7 +75,7 @@ const code = (await tv.textContent('.addr span:last-child')).replace('Code ', ''
 for (const n of ['Aino', 'Leo']) {
   const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }),
     p = await c.newPage();
-  p.setDefaultTimeout(9000);
+  p.setDefaultTimeout(slow(9000));
   e.push(watch(p, n));
   await p.goto(`http://${ip}:${port}/play?k=${code}`);
   await p.fill('#n', n);
@@ -92,7 +92,7 @@ ok('server crash shows a clear message on TV and phone', true);
 srv = await up();
 await ph[0].waitForSelector('.offline', { state: 'detached' });
 await ph[1].waitForSelector('.offline', { state: 'detached' });
-await tv.waitForSelector('.pause', { state: 'detached', timeout: 9000 });
+await tv.waitForSelector('.pause', { state: 'detached', timeout: slow(9000) });
 await nap(600);
 const s = await tv.evaluate(() => ({
   seats: window.sofa.seats.map(x => [x.name, x.seat, x.connected]),
@@ -104,7 +104,7 @@ ok(
   s.seats.length === 2 && s.seats.every(x => x[2]) && !s.paused,
 );
 await ph[1].context().close();
-await tv.waitForFunction(() => window.sofa.seats.filter(x => x.connected).length === 1, null, { timeout: 6000 });
+await tv.waitForFunction(() => window.sofa.seats.filter(x => x.connected).length === 1, null, { timeout: slow(6000) });
 ok('a lost phone is noticed', true);
 const p2 = await b.newContext(),
   again = await p2.newPage();
