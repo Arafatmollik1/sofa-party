@@ -81,24 +81,18 @@ export class Rink {
           q = () => (random() - 0.5) * 0.12;
         this.add((x0 + x1) / 2, 0, [x0, -0.95 + q(), x1, -0.95 + q(), x1, 0.95 + q(), x0, 0.95 + q()]);
       }
-      const doom = random() < 0.5 ? -1 : 1,
-        isl = this.tiles.slice(0, bridge),
-        away = isl.filter(t => Math.sign(t.x) === doom),
-        stay = isl.filter(t => Math.sign(t.x) !== doom);
-      this.tiles.slice(bridge).forEach((t, k) => (t.dropAt = T.bridgeAt + k * 0.18));
-      this.focus.x = -doom * cx;
-      this.focus.z = 0;
-      this.stages(away, t => Math.abs(t.x) + Math.abs(t.z) * 0.35 + random() * 0.7, T.bridgeAt + 4.5, 5, 4.4);
-      const rest = this.stages(
-        stay,
-        t =>
-          Math.hypot(t.x - this.focus.x, t.z) + (Math.sign(t.x - this.focus.x) === doom ? -0.7 : 0.3) + random() * 0.4,
-        T.bridgeAt + 24.5,
-        2,
-        5,
-        T.lastTiles,
+      // Both islands melt at the same pace, far ends first, and the bridge is the last ice left.
+      // An island that melts alone would decide the round by where a player happened to start.
+      this.finale(
+        this.stages(
+          this.tiles,
+          (t, k) => (k >= bridge ? Math.abs(t.x) * 0.1 : Math.abs(t.x) + Math.abs(t.z) * 0.35 + random() * 0.7),
+          T.first,
+          T.stages,
+          T.stageGap,
+          T.lastTiles,
+        ),
       );
-      this.finale(rest);
       const side = [0, 0];
       for (let i = 0; i < n; i++) side[order[i]! % 2]!++;
       for (let i = 0; i < n; i++) {
@@ -144,9 +138,9 @@ export class Rink {
       }
   }
   /** Drops the outermost tiles in stages and returns the ones left over. */
-  private stages(list: Tile[], key: (t: Tile) => number, from: number, n: number, gap: number, keep = 0) {
+  private stages(list: Tile[], key: (t: Tile, i: number) => number, from: number, n: number, gap: number, keep = 0) {
     const s = list
-        .map(t => ({ t, k: key(t) }))
+        .map((t, i) => ({ t, k: key(t, i) }))
         .sort((a, b) => b.k - a.k)
         .map(o => o.t),
       out = s.slice(0, Math.max(0, s.length - keep));

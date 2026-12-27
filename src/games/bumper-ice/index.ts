@@ -2,7 +2,7 @@ import type { GameDef } from '../../shared/types';
 import { Sim } from './sim';
 import { View } from './view';
 
-const RULES = ['', 'Mind the hole', 'Watch the penguin', 'The bridge will break', 'Small ice, big hits'];
+const RULES = ['', 'Mind the hole', 'Watch the penguin', 'Meet on the bridge', 'Small ice, big hits'];
 const place = (n: number) =>
   `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 const def: GameDef = {

@@ -46,7 +46,6 @@ export const T = {
   small5: 0.8,
   islands: 0.74,
   gap: 2.5,
-  bridgeAt: 9.5,
   penguin: 0.92,
   penguinSpeed: 1.75,
   penguinKick: 7.2,
