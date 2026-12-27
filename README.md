@@ -32,7 +32,7 @@ Download the latest version from the [Releases page](https://github.com/Arafatmo
    certificate. Close that message, open **System Settings → Privacy & Security**, scroll down and click
    **Open Anyway**. You only do this once.
 
-Works on Apple and Intel Macs.
+For Macs with an Apple chip (M1 or newer). On an Intel Mac, [run it from the code](#run-it-from-the-code).
 
 ### Windows
 

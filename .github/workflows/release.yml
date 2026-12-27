@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            app: release/mac-universal/Sofa Party.app/Contents/MacOS/Sofa Party
+            app: release/mac-arm64/Sofa Party.app/Contents/MacOS/Sofa Party
             files: release/*.dmg
           - os: windows-latest
             app: release/win-unpacked/Sofa Party.exe

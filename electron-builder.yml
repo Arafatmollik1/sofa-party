@@ -15,7 +15,7 @@ mac:
   icon: electron/icons/icon.png
   target:
     - target: dmg
-      arch: [universal]
+      arch: [arm64]
   artifactName: Sofa-Party-${version}-mac.${ext}
   # No paid Apple certificate: "-" signs the app for nobody in particular, which Apple chips need before they run anything.
   identity: '-'
