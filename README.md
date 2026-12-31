@@ -30,7 +30,7 @@ Download the latest version from the [Releases page](https://github.com/Arafatmo
 1. Open `Sofa-Party-…-mac.dmg` and drag Sofa Party into Applications.
 2. Open it. The first time, macOS says it cannot check the app, because the app is not signed with a paid Apple
    certificate. Close that message, open **System Settings → Privacy & Security**, scroll down and click
-   **Open Anyway**. You only do this once.
+   **Open Anyway**. Small updates later do not ask again.
 
 For Macs with an Apple chip (M1 or newer). On an Intel Mac, [run it from the code](#run-it-from-the-code).
 
@@ -44,6 +44,13 @@ For Macs with an Apple chip (M1 or newer). On an Intel Mac, [run it from the cod
 ### Linux, or straight from the code
 
 See [Run it from the code](#run-it-from-the-code).
+
+### Updates
+
+When there is a new version and the computer is online, the first person to join gets a popup on their phone. Tap
+**Update now**, and the game restarts by itself with everybody still in their seat. Now and then a version needs a new
+download; the popup says so and opens the page on the computer. Versions 1.0 and 1.0.1 cannot do this yet, so download
+the latest one by hand once.
 
 ## Play
 
@@ -67,8 +74,8 @@ Keys on the computer: arrows pick a game, Enter starts or skips, Space pauses, E
 
 ## Your data
 
-Player names and scores are saved on your computer, so people keep their name and wins next time. Nothing is sent
-anywhere. The file lives in the app's data folder (`~/Library/Application Support/Sofa Party` on a Mac,
+Player names and scores are saved on your computer, so people keep their name and wins next time. They are not sent
+anywhere. The app only goes online to ask GitHub whether there is a newer version, and to download it. The file lives in the app's data folder (`~/Library/Application Support/Sofa Party` on a Mac,
 `%APPDATA%\Sofa Party` on Windows). Delete that folder to start fresh.
 
 ## Run it from the code
@@ -111,7 +118,7 @@ npm run sim -- hot-potato                     # plays many bot rounds fast and c
 - `src/tv/` is the TV screen: the lobby, the round flow and the 3D kit the games share (Three.js).
 - `src/phone/` is the controller page the phones open.
 - `src/games/` holds the games.
-- `electron/` wraps it all into the desktop app.
+- `electron/` wraps it all into the desktop app and installs updates ([docs/RELEASING.md](docs/RELEASING.md)).
 
 Commands: `npm run check` (types and formatting), `npm test` (builds, then plays bot rounds and runs the whole phone
 and TV flow in a hidden browser), `npm run format`, `npm run dist` (builds the app for the system you are on).

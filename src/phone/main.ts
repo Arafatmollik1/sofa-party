@@ -2,7 +2,7 @@ import '@fontsource/bagel-fat-one/latin-400.css';
 import '@fontsource/bagel-fat-one/latin-ext-400.css';
 import '@fontsource-variable/rubik/index.css';
 import './phone.css';
-import type { InputMsg, LeaderCmd, SeatInfo, ShellState, Tell } from '../shared/types';
+import type { InputMsg, LeaderCmd, SeatInfo, ShellState, Tell, UpdateOffer } from '../shared/types';
 import { css, drawFace, FACES, onColor, SEATS, shapeSvg } from '../shared/look';
 import { mountPad, type PadView } from './pad';
 const app = document.querySelector('#app') as HTMLElement,
@@ -52,7 +52,11 @@ let shown = '',
   noTv = false,
   epoch = Date.now(),
   seq = 0,
-  menu = false;
+  menu = false,
+  update: UpdateOffer | null = null,
+  updating = false,
+  asked = 0,
+  version: string | undefined;
 const send = (o: unknown) => {
     if (ws?.readyState === 1) ws.send(JSON.stringify(o));
   },
@@ -91,6 +95,7 @@ function connect() {
     lastMsg = Date.now();
     epoch = Date.now();
     seq = 0;
+    updating = false;
     send({ t: 'hi', token: store.get('sofa-token') ?? undefined, code });
     offline(false);
   };
@@ -133,7 +138,9 @@ function offline(on: boolean) {
   o = document.createElement('div');
   o.className = 'offline';
   o.setAttribute('role', 'alert');
-  o.innerHTML = '<b>Reconnecting</b><p>Stay on the same Wi-Fi as the TV. Your seat is saved.</p>';
+  o.innerHTML = updating
+    ? '<b>Updating Sofa Party</b><p>Keep this page open. You will be back in your seat in a moment.</p>'
+    : '<b>Reconnecting</b><p>Stay on the same Wi-Fi as the TV. Your seat is saved.</p>';
   document.body.append(o);
 }
 function on(m: any) {
@@ -141,7 +148,14 @@ function on(m: any) {
     rtt = Math.round(performance.now() - m.c);
     return;
   }
+  if ((m.t === 'you' || m.t === 'need') && m.v) {
+    if (m.token) store.set('sofa-token', m.token);
+    // The game was updated while this page was open, so this page is the old one.
+    if (version && m.v !== version) return location.reload();
+    version = m.v;
+  }
   if (m.t === 'you') {
+    update = null;
     me = m;
     need = null;
     if (m.token) store.set('sofa-token', m.token);
@@ -161,6 +175,12 @@ function on(m: any) {
     }
     shell = m.s;
     if (m.s.screen !== 'lobby') editing = false;
+  } else if (m.t === 'update') {
+    update = m.o;
+  } else if (m.t === 'updating') {
+    updating = true;
+    offline(true);
+    return;
   } else if (m.t === 'notv') noTv = true;
   else if (m.t === 'full') return stop('The sofa is full', 'Eight people are playing. Wait for someone to leave.');
   else if (m.t === 'tell') {
@@ -228,6 +248,7 @@ function render() {
                     ? 'pad'
                     : 'watch'
                   : shell.screen;
+  if (s !== 'lobby' || !lead || !update) asked = 0;
   document.body.style.setProperty('--me', me ? css(SEATS[me.seat]!.hex) : '#FFC83D');
   document.body.style.setProperty('--on', me ? onColor(me.seat) : '#2B1740');
   if (s === 'pad') {
@@ -256,7 +277,7 @@ function render() {
   const key =
     s === 'code' || s === 'name'
       ? `${s}${need?.bad ? 'x' : ''}${editing}`
-      : JSON.stringify([s, shell, seats.map(x => [x.id, x.name, x.face, x.connected]), leader, menu, noTv]);
+      : JSON.stringify([s, shell, seats.map(x => [x.id, x.name, x.face, x.connected]), leader, menu, noTv, update]);
   if (key === screen) return;
   const keep = screen.startsWith('name') && s === 'name';
   if (keep) {
@@ -300,6 +321,20 @@ const table = () => {
   if (!r) return `<h1>Next ${shell!.screen === 'podium' ? 'game' : 'round'} is yours</h1>`;
   const place = 1 + t.filter(x => x.points > r.points).length;
   return `${buddy(me!.seat, me!.face, place === 1 ? 'cheer' : 'happy')}<h1>${place === 1 ? 'You are first' : `You are number ${place}`}</h1><p class="lead">${r.points} points${shell!.screen === 'scores' ? `, ${r.gain} from this round` : ''}</p>`;
+};
+/** Covers the lobby on the host's phone when there is a newer version. */
+const ask = (u: UpdateOffer) => {
+  const [title, text, yes, no] = u.opened
+    ? [
+        'The page is open on the computer',
+        'Close Sofa Party there, install the new version and open it again.',
+        '',
+        'OK',
+      ]
+    : u.kind === 'ready'
+      ? ['New update', 'It takes a few seconds and everyone keeps their seat.', 'Update now', 'Later']
+      : ['New version', 'This one is a new download. You install it on the computer.', 'Open on the computer', 'Later'];
+  return `<div class="ask" role="dialog" aria-modal="true" aria-labelledby="ask"><div><h2 id="ask">${title}</h2>${u.opened ? '' : `<p class="lead">${esc(u.note)}</p>`}<p>${text}</p>${yes ? `<button class="big" id="yes">${yes}</button>` : ''}<button class="plain" id="later">${no}</button></div></div>`;
 };
 const VIEW: Record<string, (lead: boolean) => void> = {
   wait() {
@@ -359,7 +394,15 @@ const VIEW: Record<string, (lead: boolean) => void> = {
       n = seats.length,
       tot = Math.min(g.max, Math.max(g.min, n + s.bots));
     app.innerHTML = `<main class="lobby"><header><button class="who" aria-label="Change your name or face">${buddy(me!.seat, me!.face)}<span>${esc(me!.name)}<small>Tap to change</small></span></button><i class="sh">${shapeSvg(me!.seat, css(SEATS[me!.seat]!.hex))}</i></header>
-    ${lead ? `<h1>Pick a game</h1><div class="pick">${s.games.map(x => `<button data-g="${x.id}" aria-pressed="${x.id === s.game}"><b>${x.title}</b><span>${x.blurb}</span></button>`).join('')}</div><div class="step"><span>Computer players<small>${tot} in the game</small></span><button data-b="-1" aria-label="Fewer computer players" ${tot > Math.max(g.min, n) ? '' : 'disabled'}>−</button><output>${Math.max(0, tot - Math.min(n, g.max))}</output><button data-b="1" aria-label="More computer players" ${tot < g.max ? '' : 'disabled'}>+</button></div><button class="big" id="go">Start ${g.title}</button>` : `<h1>${esc(seats.find(x => x.id === leader)?.name ?? 'The host')} is picking a game</h1><p class="lead">${g.title} is selected.</p><button class="big soft" id="wave">Jump on the sofa</button>`}${others()}</main>`;
+    ${lead ? `<h1>Pick a game</h1><div class="pick">${s.games.map(x => `<button data-g="${x.id}" aria-pressed="${x.id === s.game}"><b>${x.title}</b><span>${x.blurb}</span></button>`).join('')}</div><div class="step"><span>Computer players<small>${tot} in the game</small></span><button data-b="-1" aria-label="Fewer computer players" ${tot > Math.max(g.min, n) ? '' : 'disabled'}>−</button><output>${Math.max(0, tot - Math.min(n, g.max))}</output><button data-b="1" aria-label="More computer players" ${tot < g.max ? '' : 'disabled'}>+</button></div><button class="big" id="go">Start ${g.title}</button>` : `<h1>${esc(seats.find(x => x.id === leader)?.name ?? 'The host')} is picking a game</h1><p class="lead">${g.title} is selected.</p><button class="big soft" id="wave">Jump on the sofa</button>`}${others()}</main>${lead && update ? ask(update) : ''}`;
+    if (lead && update) {
+      asked ||= Date.now();
+      // The popup can appear under a finger that was on its way to another button.
+      const sure = (c: LeaderCmd) => () => Date.now() - asked > 600 && cmd(c);
+      click('#yes', sure('update'));
+      click('#later', sure('later'));
+      app.querySelector('main')!.inert = true;
+    }
     click('.who', () => {
       editing = true;
       screen = '';

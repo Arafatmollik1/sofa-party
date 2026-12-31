@@ -301,6 +301,31 @@ small {
   font-size: 20px;
   font-weight: 700;
 }
+.ask {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(43, 23, 64, 0.72);
+}
+.ask > div {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  background: var(--butter);
+  border-radius: 28px;
+  padding: 26px 22px 12px;
+}
+.ask h2 {
+  font-size: 32px;
+  line-height: 1.05;
+  text-wrap: balance;
+}
 .offline {
   position: fixed;
   inset: 0;
@@ -315,6 +340,8 @@ small {
 }
 .offline b {
   font-size: 34px;
+  line-height: 1.05;
+  text-wrap: balance;
 }
 .pad {
   position: fixed;

@@ -1,14 +1,19 @@
 // The desktop app: starts the game server inside itself and shows the TV screen in a full screen window.
-import { app, BrowserWindow, dialog, Menu, powerSaveBlocker, screen, type Display } from 'electron';
+// launcher.ts runs first and calls `start` here. This file is part of every update.
+import { app, BrowserWindow, dialog, Menu, powerSaveBlocker, screen, shell, type Display } from 'electron';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer, type RunningServer } from '../server/server.ts';
+import type { Launch } from './launcher.ts';
+import { watchForUpdates } from './updater.ts';
 
 /**
  * Self-test used by `npm test` and by the release build: the window stays hidden, one bot round is played,
  * the result is written to SOFA_SMOKE_OUT, and the app quits with code 0 (fine) or 1.
+ * With SOFA_SMOKE=hold it stays open instead, for tools/update-test.mjs.
  */
-const SMOKE = process.env.SOFA_SMOKE === '1';
+const SMOKE = !!process.env.SOFA_SMOKE,
+  HOLD = process.env.SOFA_SMOKE === 'hold';
 const MUTE = SMOKE || process.env.SOFA_MUTE === '1';
 
 // The lobby greets people with music before anyone has clicked anything.
@@ -127,7 +132,8 @@ function openWindow(url: string) {
 }
 
 let quitting = false;
-function quit(code: number) {
+/** With `restart` the app comes back by itself, on the same port and with the newest version. */
+function quit(code: number, restart?: Launch) {
   if (quitting) return;
   quitting = true;
   try {
@@ -135,7 +141,8 @@ function quit(code: number) {
   } catch {
     /* already stopped */
   }
-  app.exit(code);
+  if (restart) restart.restart(server?.port ?? 4040);
+  else app.exit(code);
 }
 
 async function smoke(s: RunningServer) {
@@ -170,8 +177,18 @@ async function smoke(s: RunningServer) {
   quit(result.ok ? 0 : 1);
 }
 
-if (!SMOKE && !app.requestSingleInstanceLock()) app.quit();
-else {
+/** What the TV says after a restart. */
+function notice(l: Launch) {
+  if (l.failed)
+    return {
+      title: 'The update did not work',
+      text: `Version ${l.failed} did not start, so the version before it is back.`,
+    };
+  if (l.fresh) return { title: `Updated to ${l.fresh.version}`, text: l.fresh.note };
+  return undefined;
+}
+
+export function start(l: Launch) {
   app.on('second-instance', () => {
     if (win?.isMinimized()) win.restore();
     win?.focus();
@@ -180,33 +197,59 @@ else {
   // Carry on: stopping here would end a game in the middle of a round.
   process.on('uncaughtException', e => log(`Carrying on after an error: ${e.stack ?? e}`));
   void app.whenReady().then(async () => {
-    const data = process.env.SOFA_DATA ?? join(app.getPath('userData'), 'data');
     try {
-      mkdirSync(data, { recursive: true });
-      logFile = join(data, 'log.txt');
+      mkdirSync(l.data, { recursive: true });
+      logFile = join(l.data, 'log.txt');
       writeFileSync(logFile, '');
     } catch {
       logFile = '';
     }
-    log(`Sofa Party ${app.getVersion()} on ${process.platform} ${process.arch}`);
+    log(`Sofa Party ${l.version} on ${process.platform} ${process.arch}, process ${process.pid}`);
+    for (const n of l.notes) log(n);
     try {
-      server = await startServer({ dist: join(app.getAppPath(), 'dist'), data, port: 4040, portTries: 10, log });
+      server = await startServer({
+        dist: join(l.root, 'dist'),
+        data: l.data,
+        port: l.port,
+        portTries: 10,
+        log,
+        version: l.version,
+        notice: notice(l),
+        onTvReady: () => l.good(),
+        onUpdate(o) {
+          if (o.kind === 'app') {
+            if (!SMOKE) void shell.openExternal(`${l.home}/releases/latest`);
+            return;
+          }
+          log(`Restarting for version ${o.version}`);
+          // Long enough to read what is happening.
+          setTimeout(() => quit(0, l), 2500);
+        },
+      });
     } catch (e) {
       log(`Could not start: ${e}`);
+      if (l.bad(String(e))) return;
       if (!SMOKE) dialog.showErrorBox('Sofa Party could not start', String(e instanceof Error ? e.message : e));
       return quit(1);
     }
+    app.setAboutPanelOptions({ applicationVersion: l.version });
     menu();
     openWindow(server.tvUrl);
     if (SMOKE) {
-      setTimeout(() => {
-        log('Self-test took longer than 90 seconds');
-        quit(1);
-      }, 90_000);
-      return void smoke(server);
+      setTimeout(
+        () => {
+          log('Self-test took too long');
+          quit(1);
+        },
+        HOLD ? 240_000 : 90_000,
+      );
+      if (HOLD) watchForUpdates(l, log, o => server?.offer(o));
+      else void smoke(server);
+      return;
     }
     powerSaveBlocker.start('prevent-display-sleep');
     // Plugging the TV in after the game has started moves the game onto it.
     screen.on('display-added', () => setTimeout(() => moveTo(tvDisplay()), 1500));
+    watchForUpdates(l, log, o => server?.offer(o));
   });
 }

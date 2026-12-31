@@ -2,7 +2,17 @@ import '@fontsource/bagel-fat-one/latin-400.css';
 import '@fontsource/bagel-fat-one/latin-ext-400.css';
 import '@fontsource-variable/rubik/index.css';
 import './tv.css';
-import type { GameDef, InputMsg, LeaderCmd, MatchRecord, Player, SeatInfo, ShellState, Tell } from '../shared/types';
+import type {
+  GameDef,
+  InputMsg,
+  LeaderCmd,
+  MatchRecord,
+  Player,
+  SeatInfo,
+  ShellState,
+  Tell,
+  UpdateOffer,
+} from '../shared/types';
 import { BOT_NAMES, css, onColor, SEATS, shapeSvg } from '../shared/look';
 import { GAMES } from '../games/index';
 import { Inputs } from './inputs';
@@ -32,7 +42,8 @@ let seats: SeatInfo[] = [],
   record: MatchRecord | null = null,
   ws: WebSocket | null = null,
   live = false,
-  host = { url: '', code: '', qr: '' };
+  host = { url: '', code: '', qr: '' },
+  update: UpdateOffer | null = null;
 let shell: ShellState = {
   screen: 'lobby',
   paused: false,
@@ -150,8 +161,17 @@ function drawLobby() {
   $('.say', box).textContent = !humans
     ? 'The first person to join picks the game'
     : lead
-      ? `${lead.name} picks the game`
+      ? update && !update.opened
+        ? `There is an update on ${lead.name}'s phone`
+        : `${lead.name} picks the game`
       : '';
+}
+/** A message in the lobby that goes away by itself. */
+function toast(title: string, text: string) {
+  $('.toast')?.remove();
+  const t = html('toast', `<b>${esc(title)}</b><p>${esc(text)}</p>`);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 14000);
 }
 let welcomed = false;
 async function lobby(l: Lobby) {
@@ -173,6 +193,7 @@ async function lobby(l: Lobby) {
   push({ screen: 'lobby', roster: [], line: '', table: undefined });
   await new Promise<void>(ok => (startLobby = ok));
   startLobby = null;
+  $('.toast')?.remove();
 }
 /* ---- match ---- */
 function makeRoster(def: GameDef, played: Map<string, number>): Player[] {
@@ -515,7 +536,19 @@ function connect() {
     } else if (m.t === 'host') {
       host = m;
       drawLobby();
-    } else if (m.t === 'cmd') command(m.c, m.v);
+    } else if (m.t === 'update') {
+      update = m.o;
+      drawLobby();
+    } else if (m.t === 'updating') {
+      sound.music(null);
+      ui.append(
+        html(
+          'pause',
+          '<div><b>Updating Sofa Party</b><p>Keep your phones open. The game comes back by itself in a few seconds.</p></div>',
+        ),
+      );
+    } else if (m.t === 'notice') toast(m.title, m.text);
+    else if (m.t === 'cmd') command(m.c, m.v);
     else if (m.t === 'wave') lobbyScene?.cheer(m.id);
   };
 }

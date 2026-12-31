@@ -1,7 +1,7 @@
 // Every automatic check, one after another: npm test
 //   --no-build   use the pages already in dist/ and out/
 //   --quick      only the bot rounds, skip the phone and TV flow tests
-//   --app        also start the desktop app, hidden, and let it test itself
+//   --app        also start the desktop app, hidden, let it test itself, and rehearse updates
 // One browser runs at a time, so this is safe on a small laptop. It takes a few minutes.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
@@ -107,6 +107,13 @@ if (flags.has('--app')) {
     const r = JSON.parse(readFileSync(out, 'utf8'));
     console.log(`   round finished: ${r.round?.finished}, phone page: ${r.phonePage}, sounds found: ${r.sounds}`);
   }
+  await run('updates: install, refuse, go back', node, [
+    '--experimental-sqlite',
+    '--no-warnings',
+    '--import',
+    'tsx',
+    'tools/update-test.mjs',
+  ]);
 }
 
 console.log('\n== summary');

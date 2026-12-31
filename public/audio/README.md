@@ -6,8 +6,8 @@ the game runs without any of them.
 ## Why this folder is almost empty
 
 The built-in sounds (effects, the announcer and the music) were made with ElevenLabs. Its terms allow them inside a
-game, but not handed out as separate audio files. So they ship inside the downloadable Mac and Windows apps and are
-left out of this repository. If you run the game from source, it is silent until you add sounds of your own.
+game, but not handed out as separate audio files. So they ship inside the downloadable Mac and Windows apps and
+their updates, and are left out of this repository. If you run the game from source, it is silent until you add sounds of your own.
 
 Do not copy the sound files out of the app into a public place, and do not add them to a pull request.
 

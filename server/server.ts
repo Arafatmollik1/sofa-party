@@ -7,7 +7,7 @@ import { randomInt } from 'node:crypto';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { renderSVG } from 'uqr';
 import { openDb } from './db.ts';
-import type { LeaderCmd, MatchRecord, SeatInfo, ShellState } from '../src/shared/types.ts';
+import type { LeaderCmd, MatchRecord, SeatInfo, ShellState, UpdateOffer } from '../src/shared/types.ts';
 
 export interface ServerOptions {
   /** Folder with the built pages (tv.html, play.html, assets). */
@@ -22,6 +22,14 @@ export interface ServerOptions {
   hostIp?: string;
   bind?: string;
   log?: (line: string) => void;
+  /** Phones load their page again when this changes. */
+  version?: string;
+  /** Shown on the TV for a moment after the start. */
+  notice?: { title: string; text: string };
+  /** The TV page runs and shows the lobby. */
+  onTvReady?: () => void;
+  /** The host said yes to the update. */
+  onUpdate?: (o: UpdateOffer) => void;
 }
 export interface RunningServer {
   port: number;
@@ -29,6 +37,8 @@ export interface RunningServer {
   tvUrl: string;
   /** The address phones open, or '' while the computer is not on a home network. */
   joinUrl(): string;
+  /** Asks the host, in the lobby, whether to install a newer version. */
+  offer(o: UpdateOffer): void;
   stop(): void;
 }
 
@@ -168,7 +178,10 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
   const seats = new Map<string, Seat>();
   let tv: WebSocket | null = null,
     leader = '',
-    shell: ShellState | null = null;
+    shell: ShellState | null = null,
+    update: UpdateOffer | null = null,
+    updating = false,
+    notice = o.notice;
   const HOST_GRACE = 4000;
   try {
     const was = JSON.parse(db.get('sofa') ?? 'null'),
@@ -184,7 +197,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
             wins: db.wins(id),
             rtt: 0,
             ws: null,
-            seenAt: at,
+            // The host's phone gets some extra time to come back before somebody else becomes the host.
+            seenAt: id === was.leader ? at + 10000 : at,
             goneAt: at,
             left: true,
             tell: null,
@@ -202,6 +216,13 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
       const s = JSON.stringify(o);
       for (const p of seats.values()) send(p.ws, s);
     };
+  const setUpdate = (u: UpdateOffer | null) => {
+    if (updating) return;
+    update = u;
+    const m = { t: 'update', o: u };
+    send(tv, m);
+    phones(m);
+  };
   const list = (): SeatInfo[] =>
     [...seats.values()]
       .sort((a, b) => a.seat - b.seat)
@@ -280,7 +301,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
     if (s.ws && s.ws !== ws) s.ws.close(4001, 'replaced');
     Object.assign(s, { ws, name: p.name, face: p.face, connected: true, left: false, seenAt: Date.now() });
     db.seen(p.id);
-    send(ws, { t: 'you', id: p.id, token, seat: s.seat, name: s.name, face: s.face });
+    send(ws, { t: 'you', id: p.id, token, seat: s.seat, name: s.name, face: s.face, v: o.version });
+    if (update) send(ws, { t: 'update', o: update });
     if (shell) send(ws, { t: 'shell', s: shell });
     if (s.tell && shell?.screen === 'play') send(ws, { t: 'tell', v: s.tell });
     if (shell && !tv) send(ws, { t: 'notv' });
@@ -319,6 +341,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
     shell = null;
     send(ws, hostMsg());
     send(ws, { t: 'seats', seats: list(), leader });
+    if (update) send(ws, { t: 'update', o: update });
     log('TV screen connected');
     ws.on('error', () => {});
     ws.on('close', () => {
@@ -338,6 +361,11 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
       }
       if (m.t === 'shell') {
         if (shell && m.s.screen !== shell.screen) for (const s of seats.values()) s.tell = null;
+        if (!shell) {
+          o.onTvReady?.();
+          if (notice) send(ws, { t: 'notice', ...notice });
+          notice = undefined;
+        }
         shell = m.s;
         phones({ t: 'shell', s: shell });
       } else if (m.t === 'tell') {
@@ -370,12 +398,13 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
           ? {
               t: 'need',
               what: 'name',
+              v: o.version,
               known: db
                 .recent()
                 .filter(p => !seats.get(p.id)?.connected)
                 .slice(0, 8),
             }
-          : { t: 'need', what: 'code', bad },
+          : { t: 'need', what: 'code', bad, v: o.version },
       );
     const codeOk = (c: unknown) => {
       const n = Date.now();
@@ -484,7 +513,19 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
             seats.delete(k.id);
             seatsChanged();
           }
-        } else if (['pick', 'start', 'bots', 'pause', 'resume', 'quit', 'next'].includes(c))
+        } else if (c === 'later') setUpdate(null);
+        else if (c === 'update') {
+          // Never in the middle of a game.
+          if (!update || updating || shell?.screen !== 'lobby') return;
+          if (update.kind === 'app') setUpdate({ ...update, opened: true });
+          else {
+            updating = true;
+            send(tv, { t: 'updating' });
+            phones({ t: 'updating' });
+          }
+          o.onUpdate?.(update);
+        } else if (updating) return;
+        else if (['pick', 'start', 'bots', 'pause', 'resume', 'quit', 'next'].includes(c))
           send(tv, { t: 'cmd', id: me.id, c, v: typeof m.v === 'string' ? m.v.slice(0, 40) : Number(m.v) || 0 });
       }
     });
@@ -548,7 +589,13 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
         server.on('error', e => log(`Server error: ${e.message}`));
         log(`TV      http://localhost:${PORT}/tv`);
         log(`Phones  ${ip ? joinUrl() : 'connect this computer to your home network first'}`);
-        ok({ port: PORT, tvUrl: `http://localhost:${PORT}/tv`, joinUrl: () => (ip ? joinUrl() : ''), stop });
+        ok({
+          port: PORT,
+          tvUrl: `http://localhost:${PORT}/tv`,
+          joinUrl: () => (ip ? joinUrl() : ''),
+          offer: setUpdate,
+          stop,
+        });
       });
     });
   await askRoute();

@@ -192,4 +192,12 @@ export interface InputMsg {
   sx: number;
   sy: number;
 }
-export type LeaderCmd = 'pick' | 'start' | 'bots' | 'pause' | 'resume' | 'quit' | 'next' | 'kick';
+export type LeaderCmd = 'pick' | 'start' | 'bots' | 'pause' | 'resume' | 'quit' | 'next' | 'kick' | 'update' | 'later';
+/** A newer version. `ready`: downloaded, a restart installs it. `app`: only by downloading the whole app again. */
+export interface UpdateOffer {
+  kind: 'ready' | 'app';
+  version: string;
+  note: string;
+  /** The download page has been opened on the computer. */
+  opened?: boolean;
+}

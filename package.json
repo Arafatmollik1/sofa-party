@@ -12,7 +12,10 @@
     "url": "git+https://github.com/Arafatmollik1/sofa-party.git"
   },
   "type": "module",
-  "main": "out/main.mjs",
+  "main": "out/launcher.mjs",
+  "sofa": {
+    "shell": 1
+  },
   "engines": {
     "node": ">=22.13"
   },
@@ -22,6 +25,8 @@
     "serve": "node --experimental-sqlite --no-warnings --import tsx server/index.ts",
     "build": "vite build && node tools/build-app.mjs",
     "dist": "npm run build && electron-builder --publish never",
+    "pack": "node tools/pack.mjs",
+    "release": "node tools/release.mjs",
     "check": "tsc --noEmit && prettier --check .",
     "format": "prettier --write .",
     "test": "node tools/test.mjs",

@@ -457,6 +457,26 @@ strong,
   font-weight: 500;
   margin-top: 1rem;
 }
+.toast {
+  position: fixed;
+  left: 4vw;
+  top: 40.5vh;
+  max-width: 46vw;
+  background: var(--milk);
+  border: 0.5rem solid var(--plum);
+  border-radius: 1.4rem;
+  padding: 0.7rem 1.6rem 0.9rem;
+  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.toast b {
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+.toast p {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  font-weight: 500;
+}
 .meter {
   position: fixed;
   right: 1rem;
