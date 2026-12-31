@@ -3,6 +3,10 @@
 The first paragraph under a version is what players see on their phone when the update is ready. `npm run release`
 writes it.
 
+## 1.1.0
+
+New versions now install by themselves, right from the first player's phone.
+
 ## 1.0.1
 
 Bumper Ice is fairer: both islands melt evenly and the bridge is the last ice.
