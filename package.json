@@ -1,7 +1,7 @@
 {
   "name": "sofa-party",
   "productName": "Sofa Party",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Party games on the TV with phones as controllers. Runs on your own computer, no accounts, no internet needed.",
   "license": "MIT",
