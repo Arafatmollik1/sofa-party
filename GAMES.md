@@ -62,7 +62,7 @@ const def: GameDef = {
   rounds: 3, // rounds in one match
   pad: 'steer', // which controller the phones show, see below
   // exactly three short lines for the rules card
-  howTo: ['Drag on the left to run.', 'Tap Swing to hit.', 'Last one on the bed wins.'],
+  howTo: ['Drag to run.', 'Tap Swing to hit.', 'Last one on the bed wins.'],
   padText: { main: 'Drag to run', action: 'Swing' }, // words on the phone
   music: 'music_lobby', // looped during the game
   create, // called once for every round
@@ -75,11 +75,13 @@ sound for it.
 
 ### The three controllers
 
-| `pad`      | On the phone                                            | What the game reads                                                                                                                                            |
-| ---------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `'steer'`  | Left side: drag to move. Right side: one action button. | `ctx.pad(id)` gives `x`, `y` (length 0 to 1) and `held`. `ctx.tap(id)` is true once for each press of the button. `pad.r` stays true while the button is held. |
-| `'aim'`    | Drag anywhere, let go to fire.                          | `ctx.pad(id)` gives the drag while the finger is down. `ctx.shot(id)` gives the direction once when the finger lets go.                                        |
-| `'halves'` | Hold the left or the right half of the screen.          | `ctx.pad(id).l` and `.r`. Both can be true.                                                                                                                    |
+| `pad`      | On the phone                                           | What the game reads                                                                                                                                            |
+| ---------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'steer'`  | One side: drag to move. Other side: one action button. | `ctx.pad(id)` gives `x`, `y` (length 0 to 1) and `held`. `ctx.tap(id)` is true once for each press of the button. `pad.r` stays true while the button is held. |
+| `'aim'`    | Drag anywhere, let go to fire.                         | `ctx.pad(id)` gives the drag while the finger is down. `ctx.shot(id)` gives the direction once when the finger lets go.                                        |
+| `'halves'` | Hold the left or the right half of the screen.         | `ctx.pad(id).l` and `.r`. Both can be true.                                                                                                                    |
+
+Players choose on their phone which side they move with, so do not write "on the left" or "on the right" in the rules.
 
 `x` is to the right. `y` is **down the TV screen**, towards the viewer. With the usual camera, which looks from +Z
 towards the middle, that makes `pad.y` the +Z direction. Keep the camera so that up on the phone is up on the TV.

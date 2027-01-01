@@ -1,9 +1,12 @@
 import type { InputMsg, PadKind, Tell } from '../shared/types';
 import { shapeSvg } from '../shared/look';
+import { cog, swapped } from './settings';
 type State = Omit<InputMsg, 't' | 'e' | 'n'>;
 export interface PadView {
   tell(t: Tell): void;
   bar(line: string, pause: (() => void) | null): void;
+  /** The player changed which side is which. */
+  sides(): void;
   dispose(): void;
 }
 const AIM = 105,
@@ -22,12 +25,13 @@ export function mountPad(
     sx = 0,
     sy = 0,
     sent = 0,
+    swap = false,
     cool = 0,
     note = '',
     line = '';
   const box = document.createElement('div');
   box.className = `pad ${kind}`;
-  box.innerHTML = `<div class="top"><i>${shapeSvg(me.seat)}</i><b></b><span></span><button hidden aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/></svg></button></div>
+  box.innerHTML = `<div class="top"><i>${shapeSvg(me.seat)}</i><b></b><span></span>${cog}<button class="hold" hidden aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/></svg></button></div>
   <div class="zone">${kind === 'halves' ? '<div class="half l"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></div><div class="half r"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></div>' : kind === 'steer' ? `<div class="drag"></div><div class="act"><u></u><b>${text.action ?? 'Go'}</b></div>` : '<div class="drag"></div>'}<p class="hint">${text.main}</p><div class="ring"></div><div class="knob"></div><svg class="arrow" viewBox="0 0 40 200"><path d="M20 196V20M4 42L20 8l16 34"/></svg></div>`;
   root.append(box);
   (box.querySelector('.top b') as HTMLElement).textContent = me.name;
@@ -38,7 +42,7 @@ export function mountPad(
     arrow = box.querySelector('.arrow') as SVGElement,
     hint = $('.hint'),
     act = box.querySelector('.act') as HTMLElement | null,
-    btn = $('.top button'),
+    btn = $('.hold'),
     words = () => {
       $('.top span').textContent = note || line;
     };
@@ -103,7 +107,7 @@ export function mountPad(
     if (kind === 'halves') {
       ptr.set(e.pointerId, { ...p, zone: p.x < p.w / 2 ? 'l' : 'r' });
       halves();
-    } else if (kind === 'steer' && p.x > p.w * 0.6) {
+    } else if (kind === 'steer' && (swap ? p.x < p.w * 0.4 : p.x > p.w * 0.6)) {
       ptr.set(e.pointerId, { ...p, zone: 'act' });
       st.a++;
       st.r = 1;
@@ -178,8 +182,14 @@ export function mountPad(
       draw();
     },
     block = (e: Event) => {
-      if (e.cancelable && !(e.target as Element).closest?.('button')) e.preventDefault();
+      if (e.cancelable && !(e.target as Element).closest?.('button, .sheet')) e.preventDefault();
     };
+  const sides = () => {
+    // Left and right are directions in `halves`, and `aim` uses the whole screen.
+    swap = kind === 'steer' && swapped();
+    box.classList.toggle('swap', swap);
+    clear();
+  };
   /** Lets go of a finger the browser forgot to report. Waits a moment: pointerup may still come, and by then another finger may be down. */
   const lost = (id: number, ms: number) => {
       const p = ptr.get(id);
@@ -205,6 +215,7 @@ export function mountPad(
   const id = setInterval(() => {
     if (performance.now() - sent > 30) push();
   }, 33);
+  sides();
   push();
   draw();
   return {
@@ -235,6 +246,7 @@ export function mountPad(
       btn.hidden = !pause;
       btn.onclick = pause;
     },
+    sides,
     dispose() {
       clearInterval(id);
       clearTimeout(cool);

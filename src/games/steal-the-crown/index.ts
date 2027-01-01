@@ -70,7 +70,7 @@ const def: GameDef = {
   rounds: 3,
   pad: 'steer',
   howTo: [
-    'Drag on the left to run. Tap Dash on the right.',
+    'Drag to run. Tap the button to dash.',
     'Dash into whoever has the crown to steal it.',
     'Hold the crown the longest to win.',
   ],

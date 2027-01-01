@@ -234,7 +234,7 @@ ok(
   'a round missed on the phone leaves no grey pad behind',
   (await p.$('.pad:not(.out)')) && (await p.textContent('.top span')) === 'Round 2 of 3',
 );
-await until(() => p.isVisible('.top button'));
+await until(() => p.isVisible('.hold'));
 await sofa(() => window.sofa.command('pause'));
 await nap(100);
 await wifi(false);

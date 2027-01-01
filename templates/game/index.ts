@@ -49,7 +49,7 @@ const def: GameDef = {
   rounds: 3,
   pad: 'steer',
   howTo: [
-    'Drag on the left to run.',
+    'Drag to run.',
     'Run into a star to pick it up.',
     'Tap Dash and ram somebody to steal a star. Most stars wins.',
   ],

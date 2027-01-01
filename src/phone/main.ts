@@ -5,32 +5,11 @@ import './phone.css';
 import type { InputMsg, LeaderCmd, SeatInfo, ShellState, Tell, UpdateOffer } from '../shared/types';
 import { css, drawFace, FACES, onColor, SEATS, shapeSvg } from '../shared/look';
 import { mountPad, type PadView } from './pad';
+import { closeSettings, cog, openSettings } from './settings';
+import { store } from './store';
 const app = document.querySelector('#app') as HTMLElement,
   q = new URLSearchParams(location.search),
   esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const store = {
-  get: (k: string) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set: (k: string, v: string) => {
-    try {
-      localStorage.setItem(k, v);
-    } catch {
-      /* private mode */
-    }
-  },
-  del: (k: string) => {
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      /* private mode */
-    }
-  },
-};
 let shown = '',
   ws: WebSocket | null = null,
   me: { id: string; seat: number; name: string; face: number } | null = null,
@@ -216,6 +195,9 @@ addEventListener('online', wake);
 addEventListener('focus', wake);
 for (const t of ['gesturestart', 'contextmenu', 'dblclick'] as const)
   document.addEventListener(t, e => e.preventDefault());
+document.addEventListener('click', e => {
+  if ((e.target as Element).closest?.('[data-settings]')) openSettings(() => pad?.sides());
+});
 const input = (s: Omit<InputMsg, 't' | 'e' | 'n'>) => send({ t: 'i', e: epoch, n: seq++, ...s });
 
 /* ---- screens ---- */
@@ -258,6 +240,8 @@ function render() {
       screen = key;
       shown = s;
       app.innerHTML = '';
+      // A round starts: the settings must not hide it.
+      closeSettings();
       pad?.dispose();
       pad = mountPad(app, g.pad, g.padText, me!, input);
       pad.tell(tell);
@@ -346,7 +330,7 @@ const VIEW: Record<string, (lead: boolean) => void> = {
   },
   watch(lead) {
     const last = /^Round (\d+) of \1$/.test(shell!.line);
-    app.innerHTML = `<main class="note me"><h1>You are in next ${last ? 'game' : 'round'}</h1><p>Watch the TV. ${last ? 'This is the last round.' : 'You join as soon as this round ends.'}</p>${lead ? '<button class="big" id="hold">Pause</button>' : ''}</main>`;
+    app.innerHTML = `<main class="note me">${cog}<h1>You are in next ${last ? 'game' : 'round'}</h1><p>Watch the TV. ${last ? 'This is the last round.' : 'You join as soon as this round ends.'}</p>${lead ? '<button class="big" id="hold">Pause</button>' : ''}</main>`;
     click('#hold', () => cmd('pause'));
   },
   code() {
@@ -393,7 +377,7 @@ const VIEW: Record<string, (lead: boolean) => void> = {
       g = s.games.find(x => x.id === s.game)!,
       n = seats.length,
       tot = Math.min(g.max, Math.max(g.min, n + s.bots));
-    app.innerHTML = `<main class="lobby"><header><button class="who" aria-label="Change your name or face">${buddy(me!.seat, me!.face)}<span>${esc(me!.name)}<small>Tap to change</small></span></button><i class="sh">${shapeSvg(me!.seat, css(SEATS[me!.seat]!.hex))}</i></header>
+    app.innerHTML = `<main class="lobby"><header><button class="who" aria-label="Change your name or face">${buddy(me!.seat, me!.face)}<span>${esc(me!.name)}<small>Tap to change</small></span></button><span class="tools"><i class="sh">${shapeSvg(me!.seat, css(SEATS[me!.seat]!.hex))}</i>${cog}</span></header>
     ${lead ? `<h1>Pick a game</h1><div class="pick">${s.games.map(x => `<button data-g="${x.id}" aria-pressed="${x.id === s.game}"><b>${x.title}</b><span>${x.blurb}</span></button>`).join('')}</div><div class="step"><span>Computer players<small>${tot} in the game</small></span><button data-b="-1" aria-label="Fewer computer players" ${tot > Math.max(g.min, n) ? '' : 'disabled'}>−</button><output>${Math.max(0, tot - Math.min(n, g.max))}</output><button data-b="1" aria-label="More computer players" ${tot < g.max ? '' : 'disabled'}>+</button></div><button class="big" id="go">Start ${g.title}</button>` : `<h1>${esc(seats.find(x => x.id === leader)?.name ?? 'The host')} is picking a game</h1><p class="lead">${g.title} is selected.</p><button class="big soft" id="wave">Jump on the sofa</button>`}${others()}</main>${lead && update ? ask(update) : ''}`;
     if (lead && update) {
       asked ||= Date.now();
@@ -426,21 +410,21 @@ const VIEW: Record<string, (lead: boolean) => void> = {
   },
   intro(lead) {
     const g = shell!.games.find(x => x.id === shell!.game)!;
-    app.innerHTML = `<main class="note me">${buddy(me!.seat, me!.face)}<h1>${g.title}</h1><p>${g.padText.main}${g.padText.action ? `, tap to ${g.padText.action.toLowerCase()}` : ''}. Watch the TV.</p>${lead ? '<button class="big" id="skip">Skip the rules</button>' : ''}</main>`;
+    app.innerHTML = `<main class="note me">${cog}${buddy(me!.seat, me!.face)}<h1>${g.title}</h1><p>${g.padText.main}${g.padText.action ? `, tap to ${g.padText.action.toLowerCase()}` : ''}. Watch the TV.</p>${lead ? '<button class="big" id="skip">Skip the rules</button>' : ''}</main>`;
     click('#skip', () => cmd('next'));
   },
   scores(lead) {
-    app.innerHTML = `<main class="note me">${table()}<p>${esc(shell!.line)}</p>${lead ? '<button class="big" id="skip">Next round</button><button class="plain" id="quit">End this game</button>' : ''}</main>`;
+    app.innerHTML = `<main class="note me">${cog}${table()}<p>${esc(shell!.line)}</p>${lead ? '<button class="big" id="skip">Next round</button><button class="plain" id="quit">End this game</button>' : ''}</main>`;
     click('#skip', () => cmd('next'));
     click('#quit', () => cmd('quit'));
   },
   podium(lead) {
-    app.innerHTML = `<main class="note me">${table()}${lead ? '<button class="big" id="again">Play again</button><button class="plain" id="quit">Back to the sofa</button>' : '<p>The host picks what is next.</p>'}</main>`;
+    app.innerHTML = `<main class="note me">${cog}${table()}${lead ? '<button class="big" id="again">Play again</button><button class="plain" id="quit">Back to the sofa</button>' : '<p>The host picks what is next.</p>'}</main>`;
     click('#again', () => cmd('start'));
     click('#quit', () => cmd('quit'));
   },
   paused(lead) {
-    app.innerHTML = `<main class="note me"><h1>Paused</h1>${lead ? '<button class="big" id="res">Carry on</button><button class="plain" id="quit">End this game</button>' : '<p>The host can carry on when everyone is ready.</p>'}</main>`;
+    app.innerHTML = `<main class="note me">${cog}<h1>Paused</h1>${lead ? '<button class="big" id="res">Carry on</button><button class="plain" id="quit">End this game</button>' : '<p>The host can carry on when everyone is ready.</p>'}</main>`;
     click('#res', () => cmd('resume'));
     click('#quit', () => cmd('quit'));
   },

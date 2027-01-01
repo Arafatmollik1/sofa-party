@@ -59,6 +59,9 @@ the latest one by hand once.
 2. Everyone joins the same Wi-Fi as the computer and scans the QR code with their phone camera.
 3. The first person to join picks the game and presses Start.
 
+Left-handed, or just used to it the other way around? Tap the cog on your phone and move with the right side instead. Each
+phone remembers its own setting.
+
 Keys on the computer: arrows pick a game, Enter starts or skips, Space pauses, Esc goes back. Close the window to stop.
 
 ### If something does not work

@@ -73,7 +73,7 @@ const def: GameDef = {
   rounds: 3,
   pad: 'steer',
   howTo: [
-    'Drag on the left to run. Run into the ropes for speed, or into a corner to climb it.',
+    'Drag to run. Run into the ropes for speed, or into a corner to climb it.',
     'Tap Smack to hit. Hold it to grab, let go to throw.',
     'Red life bar? One throw over the ropes and you are out.',
   ],

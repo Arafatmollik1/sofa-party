@@ -73,8 +73,8 @@ const def: GameDef = {
   rounds: 3,
   pad: 'steer',
   howTo: [
-    'Drag on the left to run. You shoot where you face.',
-    'Hold Shoot on the right. Three hits is a knockout.',
+    'Drag to run. You shoot where you face.',
+    'Hold the button to shoot. Three hits is a knockout.',
     'Grab the bonuses. Most knockouts wins.',
   ],
   padText: { main: 'Drag to run', action: 'Shoot' },

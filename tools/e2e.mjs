@@ -61,6 +61,16 @@ for (const [id, pad] of [
   ['steal-the-crown', 'steer'],
   ['ring-rumble', 'steer'],
 ].filter(g => !process.env.ONLY || process.env.ONLY === g[0])) {
+  // The last game is played with the sides swapped on this phone. Its touches below are mirrored too.
+  const swap = id === 'ring-rumble',
+    side = x => (swap ? 1 - x : x);
+  if (swap) {
+    await a.locator('.lobby .cog').tap();
+    await a.locator('[data-swap="1"]').tap();
+    await a.screenshot({ path: `${out}/ph-settings.png` });
+    await a.locator('#done').tap();
+    ok('settings close', !(await a.isVisible('.sheet')));
+  }
   await a.locator(`[data-g="${id}"]`).tap();
   await tv.waitForFunction(g => window.sofa.shell.game === g, id);
   await a.waitForTimeout(150);
@@ -79,7 +89,7 @@ for (const [id, pad] of [
     touch = (type, pts) =>
       cdp.send('Input.dispatchTouchEvent', {
         type,
-        touchPoints: pts.map(([x, y], i) => ({ x: box.x + box.width * x, y: box.y + box.height * y, id: i })),
+        touchPoints: pts.map(([x, y], i) => ({ x: box.x + box.width * side(x), y: box.y + box.height * y, id: i })),
       });
   await touch('touchStart', [[0.25, 0.6]]);
   await touch('touchMove', [[0.25, 0.48]]);
@@ -89,7 +99,7 @@ for (const [id, pad] of [
       [0.8, 0.6],
     ]);
   await a.waitForTimeout(120);
-  await a.screenshot({ path: `${out}/ph-pad-${pad}.png` });
+  await a.screenshot({ path: `${out}/ph-pad-${pad}${swap ? '-swapped' : ''}.png` });
   const mid = await tv.evaluate(pid => window.sofa.pad(pid), await a.evaluate(() => window.sofaPhone.me.id));
   await touch('touchEnd', []);
   await a.waitForTimeout(150);
@@ -98,9 +108,24 @@ for (const [id, pad] of [
     `${pad}: TV sees the touch ${JSON.stringify(mid)}`,
     pad === 'halves' ? mid.l && mid.r : mid.held && mid.y < -0.4 && Math.abs(mid.x) < 0.1 && (pad !== 'steer' || mid.r),
   );
+  if (swap) {
+    ok('sides swapped', await a.isVisible('.pad.swap'));
+    if (z) ok('only on this phone', !(await z.isVisible('.pad.swap')));
+    // Back again in the middle of the round, then the same touches on the usual sides.
+    await a.locator('.pad .cog').tap();
+    await a.screenshot({ path: `${out}/ph-settings-play.png` });
+    await a.locator('[data-swap="0"]').tap();
+    await a.locator('#done').tap();
+    const press = { x: box.x + box.width * 0.8, y: box.y + box.height * 0.6, id: 0 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [press] });
+    await a.waitForTimeout(120);
+    const back = await tv.evaluate(pid => window.sofa.pad(pid), await a.evaluate(() => window.sofaPhone.me.id));
+    ok('swapping back works during a round', back.r && !back.held);
+    await touch('touchEnd', []);
+  }
   ok(`${pad}: released`, !after.held && !after.l && !after.r && after.x === 0);
   if (pad === 'aim') {
-    await a.locator('.top button').tap();
+    await a.locator('.hold').tap();
     await a.waitForSelector('#res');
     const t = await tv.evaluate(() => window.sofa.round.time);
     await tv.waitForTimeout(400);
@@ -133,7 +158,7 @@ for (const [id, pad] of [
     await a.screenshot({ path: `${out}/ph-podium.png` });
     await a.locator('#quit').tap();
   } else {
-    await a.locator('.top button').tap();
+    await a.locator('.hold').tap();
     await a.locator('#quit').tap();
   }
   await a.waitForSelector('main.lobby');
